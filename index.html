@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#09070f" />
+  <title>ZERO // Water Control</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="noise"></div>
+
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">RESERVOIR CONTROL SYSTEM</div>
+      <h1>ZERO // WATER</h1>
+    </div>
+    <div class="status-row">
+      <span id="netDot" class="dot offline"></span>
+      <span id="netStatus">LOCAL SIMULATION</span>
+      <span id="clock"></span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="panel tank-panel">
+      <div class="panel-title">TANK // 6.5 L NOMINAL</div>
+
+      <div class="tank-wrap">
+        <div class="tank">
+          <div id="water" class="water">
+            <div class="wave wave-a"></div>
+            <div class="wave wave-b"></div>
+          </div>
+          <div class="mark mark-overflow">6.7 L</div>
+          <div class="mark mark-max">6.5 L</div>
+          <div class="mark mark-safe">6.2 L SAFE</div>
+        </div>
+
+        <div class="reading">
+          <div class="big"><span id="liters">0.00</span> L</div>
+          <div class="sub"><span id="milliliters">0</span> ml</div>
+          <div id="stateBadge" class="badge safe">SAFE</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar">
+          <div id="barFill" class="bar-fill"></div>
+        </div>
+        <div class="bar-labels"><span>0</span><span>6.5 L</span><span>6.7 L</span></div>
+      </div>
+    </section>
+
+    <section class="panel control-panel">
+      <div class="panel-title">MANUAL CONTROL</div>
+
+      <label>Задать объём</label>
+      <div class="input-row">
+        <input id="litersInput" type="number" inputmode="decimal" min="0" max="6.7" step="0.01" placeholder="Литры, напр. 4.25" />
+        <button id="setBtn" class="btn primary">SET</button>
+      </div>
+
+      <label>Точная корректировка</label>
+      <div class="button-grid">
+        <button class="btn" data-delta="-0.5">−500 ml</button>
+        <button class="btn" data-delta="-0.1">−100 ml</button>
+        <button class="btn" data-delta="0.1">+100 ml</button>
+        <button class="btn" data-delta="0.5">+500 ml</button>
+      </div>
+
+      <div class="separator"></div>
+
+      <label>Автопилот</label>
+      <div class="input-row">
+        <input id="targetInput" type="number" inputmode="decimal" min="0" max="6.5" step="0.01" placeholder="Целевой уровень, L" />
+        <button id="autoBtn" class="btn accent">AUTO OFF</button>
+      </div>
+
+      <div class="small-row">
+        <span>Допуск автопилота</span>
+        <strong>±50 ml</strong>
+      </div>
+
+      <div class="separator"></div>
+
+      <button id="emergencyBtn" class="btn danger full">EMERGENCY DRAIN → 6.2 L</button>
+    </section>
+
+    <section class="panel telemetry-panel">
+      <div class="panel-title">SYSTEM LOG</div>
+      <div id="log" class="log"></div>
+    </section>
+
+    <section class="panel connection-panel">
+      <div class="panel-title">ARDUINO / ONLINE</div>
+
+      <div class="info-grid">
+        <div><span>MODE</span><strong id="modeLabel">SIMULATION</strong></div>
+        <div><span>USERS</span><strong id="usersCount">1</strong></div>
+        <div><span>API</span><strong id="apiState">DISCONNECTED</strong></div>
+      </div>
+
+      <label>Backend URL</label>
+      <div class="input-row">
+        <input id="apiUrl" type="text" placeholder="wss://your-server.example/ws" />
+        <button id="connectBtn" class="btn">CONNECT</button>
+      </div>
+
+      <p class="hint">
+        GitHub Pages — только интерфейс. Для реального общего онлайн-управления нужен сервер
+        (WebSocket/MQTT/API), который хранит уровень воды и передаёт команды Arduino.
+      </p>
+    </section>
+  </main>
+
+  <div id="alarm" class="alarm hidden">
+    <div class="alarm-card">
+      <div class="alarm-title">⚠ SECURITY ALERT</div>
+      <div class="alarm-text">OVERFLOW: 6.7 L REACHED</div>
+      <div class="alarm-sub">Emergency drainage engaged. Target: 6.2 L</div>
+    </div>
+  </div>
+
+  <footer>ZERO SYSTEM // RESERVOIR NODE 01 // BUILD 1.0</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
