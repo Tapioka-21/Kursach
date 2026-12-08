@@ -72,6 +72,11 @@ async function startEmergencyDrain(critical = false) {
     return;
   }
 
+  if (autopilot) {
+    autopilot = false;
+    el("autoBtn").textContent = "AUTO OFF";
+    sendCommand("autopilot", {enabled:false});
+  }
   draining = true;
   if (critical) {
     el("alarm").classList.remove("hidden");
@@ -107,7 +112,7 @@ function runAutopilot() {
 
   const step = Math.min(0.03, Math.abs(diff));
   level += diff > 0 ? step : -step;
-  level = clamp(+level.toFixed(3), MIN_DRAIN_LEVEL, TANK_CAPACITY);
+  level = clamp(+level.toFixed(3), diff > 0 ? 0 : MIN_DRAIN_LEVEL, TANK_CAPACITY);
   updateUI();
   sendCommand(diff > 0 ? "pump_on" : "drain_on", level);
 }
