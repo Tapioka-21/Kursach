@@ -1,6 +1,6 @@
-const MAX_NOMINAL = 6.5;
-const OVERFLOW = 6.7;
-const SAFE_LEVEL = 6.2;
+const MAX_NOMINAL = 4.5;
+const OVERFLOW = 4.4;
+const SAFE_LEVEL = 4.2;
 const AUTO_TOLERANCE = 0.05;
 
 let level = 2.4;
