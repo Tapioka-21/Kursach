@@ -25,7 +25,7 @@
 
   <main class="grid">
     <section class="panel tank-panel">
-      <div class="panel-title">TANK // 6.5 L NOMINAL</div>
+      <div class="panel-title">TANK // 4.5 L CAPACITY</div>
 
       <div class="tank-wrap">
         <div class="tank">
@@ -33,9 +33,9 @@
             <div class="wave wave-a"></div>
             <div class="wave wave-b"></div>
           </div>
-          <div class="mark mark-overflow">6.7 L</div>
-          <div class="mark mark-max">6.5 L</div>
-          <div class="mark mark-safe">6.2 L SAFE</div>
+          <div class="mark mark-overflow">4.4 L CRITICAL</div>
+          <div class="mark mark-max">4.2 L WORKING</div>
+          <div class="mark mark-safe">4.0 L DRAIN TARGET</div>
         </div>
 
         <div class="reading">
@@ -49,16 +49,16 @@
         <div class="bar">
           <div id="barFill" class="bar-fill"></div>
         </div>
-        <div class="bar-labels"><span>0</span><span>6.5 L</span><span>6.7 L</span></div>
+        <div class="bar-labels"><span>0</span><span>4.2 L рабочий максимум</span><span>4.5 L объём</span></div>
       </div>
     </section>
 
     <section class="panel control-panel">
       <div class="panel-title">MANUAL CONTROL</div>
 
-      <label>Задать объём</label>
+      <label>Задать измеряемый объём</label>
       <div class="input-row">
-        <input id="litersInput" type="number" inputmode="decimal" min="0" max="6.7" step="0.01" placeholder="Литры, напр. 4.25" />
+        <input id="litersInput" type="number" inputmode="decimal" min="0" max="4.5" step="0.01" placeholder="Литры, например 4.00" />
         <button id="setBtn" class="btn primary">SET</button>
       </div>
 
@@ -74,7 +74,7 @@
 
       <label>Автопилот</label>
       <div class="input-row">
-        <input id="targetInput" type="number" inputmode="decimal" min="0" max="6.5" step="0.01" placeholder="Целевой уровень, L" />
+        <input id="targetInput" type="number" inputmode="decimal" min="0.5" max="4.2" step="0.01" placeholder="Целевой уровень, 0.5–4.2 L" />
         <button id="autoBtn" class="btn accent">AUTO OFF</button>
       </div>
 
@@ -85,7 +85,8 @@
 
       <div class="separator"></div>
 
-      <button id="emergencyBtn" class="btn danger full">EMERGENCY DRAIN → 6.2 L</button>
+      <button id="emergencyBtn" class="btn danger full">EMERGENCY DRAIN → 4.0 L</button>
+      <p class="hint">Рабочий максимум — 4.2 L; аварийный порог — 4.4 L; цель аварийного слива — 4.0 L; защита от осушения — ниже 0.5 L.</p>
     </section>
 
     <section class="panel telemetry-panel">
@@ -94,7 +95,7 @@
     </section>
 
     <section class="panel connection-panel">
-      <div class="panel-title">ARDUINO / ONLINE</div>
+      <div class="panel-title">CONTROLLER / BACKEND</div>
 
       <div class="info-grid">
         <div><span>MODE</span><strong id="modeLabel">SIMULATION</strong></div>
@@ -109,8 +110,7 @@
       </div>
 
       <p class="hint">
-        GitHub Pages — только интерфейс. Для реального общего онлайн-управления нужен сервер
-        (WebSocket/MQTT/API), который хранит уровень воды и передаёт команды Arduino.
+        Демонстрация работает в режиме симуляции. Курсовой контроллер — Arduino UNO WiFi Rev2 с обменом по USB Serial, 115200 бод. Для управления из браузера нужен отдельный серверный мост; в репозитории он не реализован.
       </p>
     </section>
   </main>
@@ -118,12 +118,12 @@
   <div id="alarm" class="alarm hidden">
     <div class="alarm-card">
       <div class="alarm-title">⚠ SECURITY ALERT</div>
-      <div class="alarm-text">OVERFLOW: 6.7 L REACHED</div>
-      <div class="alarm-sub">Emergency drainage engaged. Target: 6.2 L</div>
+      <div class="alarm-text">CRITICAL LEVEL: 4.4 L REACHED</div>
+      <div class="alarm-sub">Emergency drainage engaged. Target: 4.0 L</div>
     </div>
   </div>
 
-  <footer>ZERO SYSTEM // RESERVOIR NODE 01 // BUILD 1.0</footer>
+  <footer>ZERO SYSTEM // RESERVOIR NODE 01 // BUILD 1.1</footer>
 
   <script src="app.js"></script>
 </body>
