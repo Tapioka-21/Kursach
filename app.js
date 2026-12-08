@@ -1,6 +1,8 @@
-const MAX_NOMINAL = 4.5;
-const OVERFLOW = 4.4;
-const SAFE_LEVEL = 4.2;
+const TANK_CAPACITY = 4.5;
+const MAX_WORKING_LEVEL = 4.2;
+const CRITICAL_LEVEL = 4.4;
+const DRAIN_TARGET_LEVEL = 4.0;
+const MIN_DRAIN_LEVEL = 0.5;
 const AUTO_TOLERANCE = 0.05;
 
 let level = 2.4;
@@ -24,16 +26,17 @@ function updateUI() {
   const ml = Math.round(level * 1000);
   el("liters").textContent = level.toFixed(2);
   el("milliliters").textContent = ml;
-  el("water").style.height = `${clamp(level / OVERFLOW * 100, 0, 100)}%`;
-  el("barFill").style.width = `${clamp(level / OVERFLOW * 100, 0, 100)}%`;
+  const fillPercent = clamp(level / TANK_CAPACITY * 100, 0, 100);
+  el("water").style.height = `${fillPercent}%`;
+  el("barFill").style.width = `${fillPercent}%`;
 
   const badge = el("stateBadge");
   badge.className = "badge ";
-  if (level >= OVERFLOW) {
-    badge.textContent = "OVERFLOW";
+  if (level >= CRITICAL_LEVEL) {
+    badge.textContent = "CRITICAL";
     badge.classList.add("danger");
-  } else if (level > MAX_NOMINAL) {
-    badge.textContent = "OVER LIMIT";
+  } else if (level > MAX_WORKING_LEVEL) {
+    badge.textContent = "ABOVE WORKING";
     badge.classList.add("warn");
   } else {
     badge.textContent = "SAFE";
@@ -49,34 +52,49 @@ function sendCommand(type, value=null) {
 }
 
 function setLevel(value, source="MANUAL") {
-  const next = clamp(Number(value) || 0, 0, OVERFLOW);
-  level = Math.round(next * 1000) / 1000;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    log("Enter a valid water volume", "warn");
+    return;
+  }
+  level = Math.round(clamp(parsed, 0, TANK_CAPACITY) * 1000) / 1000;
   updateUI();
   sendCommand("set_level", level);
-  log(`${source}: level → ${level.toFixed(2)} L`, level > MAX_NOMINAL ? "warn" : "ok");
+  log(`${source}: level → ${level.toFixed(2)} L`, level > MAX_WORKING_LEVEL ? "warn" : "ok");
 
-  if (level >= OVERFLOW) triggerOverflow();
+  if (level >= CRITICAL_LEVEL) startEmergencyDrain(true);
 }
 
-async function triggerOverflow() {
+async function startEmergencyDrain(critical = false) {
   if (draining) return;
-  draining = true;
-  el("alarm").classList.remove("hidden");
-  log("SECURITY: overflow threshold 6.7 L reached", "danger");
-  log("SECURITY: emergency drain engaged → 6.2 L", "danger");
-  sendCommand("emergency_drain", SAFE_LEVEL);
+  if (level <= DRAIN_TARGET_LEVEL) {
+    log(`EMERGENCY DRAIN: already at or below ${DRAIN_TARGET_LEVEL.toFixed(2)} L`, "warn");
+    return;
+  }
 
-  await new Promise(r => setTimeout(r, 1300));
-  el("alarm").classList.add("hidden");
+  draining = true;
+  if (critical) {
+    el("alarm").classList.remove("hidden");
+    log(`SECURITY: critical threshold ${CRITICAL_LEVEL.toFixed(2)} L reached`, "danger");
+    log(`SECURITY: emergency drain engaged → ${DRAIN_TARGET_LEVEL.toFixed(2)} L`, "danger");
+  } else {
+    log(`OPERATOR: emergency drain started → ${DRAIN_TARGET_LEVEL.toFixed(2)} L`, "warn");
+  }
+  sendCommand("emergency_drain", DRAIN_TARGET_LEVEL);
+
+  if (critical) {
+    await new Promise(r => setTimeout(r, 1300));
+    el("alarm").classList.add("hidden");
+  }
 
   const timer = setInterval(() => {
-    level = Math.max(SAFE_LEVEL, +(level - 0.08).toFixed(3));
+    level = Math.max(DRAIN_TARGET_LEVEL, +(level - 0.08).toFixed(3));
     updateUI();
-    if (level <= SAFE_LEVEL) {
+    if (level <= DRAIN_TARGET_LEVEL) {
       clearInterval(timer);
       draining = false;
-      log("SECURITY: safe level restored: 6.20 L", "ok");
-      sendCommand("drain_complete", SAFE_LEVEL);
+      log(`SECURITY: drain target reached: ${DRAIN_TARGET_LEVEL.toFixed(2)} L`, "ok");
+      sendCommand("drain_complete", DRAIN_TARGET_LEVEL);
     }
   }, 90);
 }
@@ -85,10 +103,11 @@ function runAutopilot() {
   if (!autopilot || draining) return;
   const diff = target - level;
   if (Math.abs(diff) <= AUTO_TOLERANCE) return;
+  if (diff < 0 && level <= MIN_DRAIN_LEVEL) return;
 
   const step = Math.min(0.03, Math.abs(diff));
   level += diff > 0 ? step : -step;
-  level = clamp(+level.toFixed(3), 0, OVERFLOW);
+  level = clamp(+level.toFixed(3), MIN_DRAIN_LEVEL, TANK_CAPACITY);
   updateUI();
   sendCommand(diff > 0 ? "pump_on" : "drain_on", level);
 }
@@ -114,7 +133,7 @@ function connect() {
       try {
         const data = JSON.parse(e.data);
         if (typeof data.level === "number") {
-          level = clamp(data.level, 0, OVERFLOW);
+          level = clamp(data.level, 0, TANK_CAPACITY);
           updateUI();
         }
         if (typeof data.users === "number") el("usersCount").textContent = data.users;
@@ -143,13 +162,13 @@ document.querySelectorAll("[data-delta]").forEach(btn => {
 el("autoBtn").onclick = () => {
   const requested = Number(el("targetInput").value);
   if (!autopilot) {
-    if (!Number.isFinite(requested) || requested < 0 || requested > MAX_NOMINAL) {
-      return log("AUTOPILOT: enter target from 0 to 6.5 L", "warn");
+    if (!Number.isFinite(requested) || requested < MIN_DRAIN_LEVEL || requested > MAX_WORKING_LEVEL) {
+      return log(`AUTOPILOT: enter target from ${MIN_DRAIN_LEVEL.toFixed(1)} to ${MAX_WORKING_LEVEL.toFixed(1)} L`, "warn");
     }
     target = requested;
     autopilot = true;
     el("autoBtn").textContent = "AUTO ON";
-    log(`AUTOPILOT enabled: target ${target.toFixed(2)} L`, "ok");
+    log(`AUTOPILOT enabled: target ${target.toFixed(2)} L (±${(AUTO_TOLERANCE * 1000).toFixed(0)} ml)`, "ok");
     sendCommand("autopilot", {enabled:true,target});
   } else {
     autopilot = false;
@@ -159,19 +178,12 @@ el("autoBtn").onclick = () => {
   }
 };
 
-el("emergencyBtn").onclick = () => {
-  if (level <= SAFE_LEVEL) {
-    log("EMERGENCY DRAIN: already at or below 6.2 L", "warn");
-    return;
-  }
-  triggerOverflow();
-};
-
+el("emergencyBtn").onclick = () => startEmergencyDrain(false);
 el("connectBtn").onclick = connect;
 
 setInterval(runAutopilot, 250);
 setInterval(() => el("clock").textContent = new Date().toLocaleTimeString("ru-RU",{hour12:false}), 1000);
 
 updateUI();
-log("ZERO WATER control initialized", "ok");
+log("ZERO WATER control initialized for 4.5 L tank", "ok");
 log("Simulation mode active");
